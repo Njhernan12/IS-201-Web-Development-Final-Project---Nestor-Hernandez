@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Basket Catch: a four-seasons catching game by Nestor Hernandez." />
+    <meta name="author" content="Nestor Hernandez" />
+    <title>Basket Catch Web App | Nestor Hernandez</title>
+    <link rel="icon" type="image/x-icon" href="assets/favicon.ico" />
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;800&family=Source+Sans+3:wght@400;600;700;800&display=swap" rel="stylesheet" />
+    <style>
+        :root {
+            --ink: #1f1a24; --muted: #6b6372; --card: #ffffffee; --gold: #e9c46a;
+            --accent: #e05a8a; --sky-top: #bfe6ff; --sky-bottom: #fde2ef; --ground: #7cc47f; --ground-dark: #6db470;
+        }
+        * { box-sizing: border-box; }
+        html, body { margin: 0; }
+        body {
+            min-height: 100vh; font-family: 'Source Sans 3', sans-serif; color: var(--ink); position: relative; overflow-x: hidden;
+            background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-bottom) 100%) fixed;
+            transition: background .6s ease;
+        }
+        /* Seasonal scenery behind the page: sun glow, rolling hills, drifting items */
+        .scenery { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+        .scenery .sun { position: absolute; top: 8vh; right: 9vw; width: 150px; height: 150px; border-radius: 50%; background: rgba(255,255,255,.4); box-shadow: 0 0 80px 30px rgba(255,255,255,.25); }
+        .scenery .hill { position: absolute; left: -10vw; right: -10vw; border-radius: 50% 50% 0 0; transition: background .6s ease; }
+        .scenery .hill.back { bottom: -14vh; height: 34vh; background: var(--ground-dark); transform: rotate(-2deg); }
+        .scenery .hill.front { bottom: -20vh; height: 30vh; background: var(--ground); left: 20vw; right: -30vw; }
+        .scenery .drift { position: absolute; top: -8vh; font-size: 26px; opacity: .55; animation: drift linear infinite; will-change: transform; }
+        @keyframes drift {
+            0% { transform: translate3d(0, 0, 0) rotate(0deg); }
+            50% { transform: translate3d(var(--sway), 55vh, 0) rotate(180deg); }
+            100% { transform: translate3d(0, 116vh, 0) rotate(360deg); }
+        }
+        @media (prefers-reduced-motion: reduce) { .scenery .drift { display: none; } body { transition: none; } }
+
+        /* ---------- Top bar ---------- */
+        .topbar {
+            display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+            padding: 14px max(5vw, 18px); background: rgba(255,255,255,.55); backdrop-filter: blur(8px);
+            border-bottom: 1px solid rgba(255,255,255,.7);
+        }
+        .brand { font: 800 1.1rem 'Playfair Display', serif; color: var(--ink); text-decoration: none; }
+        .topbar nav a { color: var(--ink); text-decoration: none; font-weight: 700; font-size: .9rem; margin-left: 16px; }
+        .topbar nav a:hover { color: var(--accent); }
+
+        /* ---------- Layout ---------- */
+        main { max-width: 980px; margin: 0 auto; padding: 28px 18px 50px; }
+        .eyebrow { text-align: center; text-transform: uppercase; letter-spacing: .22em; font-size: .75rem; font-weight: 800; color: var(--accent); }
+        h1 { font: 800 clamp(2.2rem, 6vw, 3.4rem)/1.1 'Playfair Display', serif; color: var(--ink); text-align: center; margin: 8px 0 6px; text-shadow: 0 2px 0 rgba(255,255,255,.6); }
+        .intro { text-align: center; color: #3a3340; max-width: 640px; margin: 0 auto 20px; font-weight: 600; }
+
+        .seasons { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+        .season-chip {
+            padding: 6px 14px; border-radius: 999px; font-weight: 800; font-size: .85rem;
+            background: rgba(255,255,255,.55); border: 1px solid rgba(255,255,255,.8); color: var(--ink);
+            transition: background .3s, color .3s, transform .3s;
+        }
+        .season-chip.current { background: var(--accent); border-color: var(--accent); color: #fff; transform: translateY(-2px); box-shadow: 0 6px 14px rgba(0,0,0,.15); }
+
+        /* ---------- Game ---------- */
+        .stage {
+            position: relative; border-radius: 22px; overflow: hidden; border: 4px solid #fff;
+            box-shadow: 0 24px 50px rgba(0,0,0,.22); aspect-ratio: 4 / 3; width: min(100%, calc(64vh * 4 / 3)); margin: 0 auto;
+            touch-action: none; user-select: none; -webkit-user-select: none;
+        }
+        canvas { display: block; width: 100%; height: 100%; }
+        .touch-controls { display: none; position: absolute; bottom: 14px; left: 14px; right: 14px; justify-content: space-between; pointer-events: none; }
+        .touch-controls button { pointer-events: auto; width: 64px; height: 64px; border-radius: 50%; border: 0; background: var(--card); color: var(--ink); font-size: 1.6rem; font-weight: 800; box-shadow: 0 6px 14px rgba(0,0,0,.2); }
+        .touch-controls button:active { transform: scale(.94); }
+        @media (pointer: coarse) { .stage:not(.idle) .touch-controls { display: flex; } }
+        kbd { display: inline-block; min-width: 26px; padding: 2px 7px; border-radius: 6px; background: #f1ece4; border: 1px solid #d9d0c3; border-bottom-width: 3px; font: 800 .85rem 'Source Sans 3', sans-serif; color: var(--ink); }
+
+        .hud { position: absolute; top: 12px; left: 12px; right: 12px; display: flex; gap: 10px; align-items: center; pointer-events: none; }
+        .pill { background: var(--card); color: var(--ink); border-radius: 999px; padding: 6px 14px; font-weight: 800; font-size: .9rem; box-shadow: 0 4px 12px rgba(0,0,0,.12); white-space: nowrap; }
+        .pill span { color: var(--accent); }
+        .timebar { flex: 1; height: 12px; background: rgba(255,255,255,.6); border-radius: 999px; overflow: hidden; box-shadow: inset 0 1px 3px rgba(0,0,0,.15); }
+        .powers { position: absolute; top: 54px; left: 12px; display: flex; gap: 8px; flex-wrap: wrap; pointer-events: none; }
+        .power-pill { background: var(--card); color: var(--ink); border-radius: 999px; padding: 5px 12px; font-weight: 800; font-size: .85rem; box-shadow: 0 4px 12px rgba(0,0,0,.12); border: 2px solid var(--accent); animation: pop .3s ease both; }
+        .power-pill[hidden] { display: none; }
+        .stage.aim canvas { cursor: crosshair; }
+        .power-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 12px; }
+        .power-list div { background: rgba(255,255,255,.7); border: 2px dashed var(--accent); border-radius: 14px; padding: 12px 14px; font-size: .92rem; color: #3a3340; }
+        .power-list b { color: var(--accent); display: block; margin-bottom: 2px; }
+        .timebar i { display: block; height: 100%; width: 100%; background: var(--accent); border-radius: 999px; transition: background .3s; }
+
+        .overlay {
+            position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 16px;
+            background: rgba(20, 12, 18, .35); backdrop-filter: blur(3px);
+        }
+        .overlay[hidden] { display: none; }
+        .panel {
+            background: #fff; color: var(--ink); border-radius: 22px; padding: 26px 28px; text-align: center; width: min(420px, 100%);
+            box-shadow: 0 20px 50px rgba(0,0,0,.3); animation: pop .45s cubic-bezier(.2,.8,.2,1) both;
+        }
+        @keyframes pop { from { transform: scale(.7) translateY(20px); opacity: 0; } to { transform: none; opacity: 1; } }
+        .panel .big { font-size: 3.4rem; line-height: 1; display: block; }
+        .panel h2 { font: 800 1.8rem 'Playfair Display', serif; margin: 10px 0 6px; color: var(--ink); }
+        .panel p { color: var(--muted); margin: 0 0 16px; }
+        .panel .stats { display: flex; justify-content: center; gap: 22px; margin-bottom: 18px; }
+        .panel .stats[hidden] { display: none; }
+        .panel .stats div { font-size: .75rem; text-transform: uppercase; letter-spacing: .12em; font-weight: 800; color: var(--muted); }
+        .panel .stats b { display: block; font-size: 1.6rem; color: var(--ink); letter-spacing: 0; }
+        .btn {
+            border: 0; border-radius: 999px; padding: 13px 26px; font: 800 1rem 'Source Sans 3', sans-serif; cursor: pointer;
+            background: var(--accent); color: #fff; box-shadow: 0 8px 18px rgba(0,0,0,.18); transition: transform .15s, filter .15s;
+        }
+        .btn:hover { transform: translateY(-2px); filter: brightness(1.08); }
+        .btn:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+        .keys { font-size: .8rem; color: var(--muted); margin-top: 12px; }
+
+        .how { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 20px; }
+        .how div { background: rgba(255,255,255,.7); border: 1px solid rgba(255,255,255,.9); border-radius: 14px; padding: 12px 14px; font-size: .92rem; color: #3a3340; box-shadow: 0 6px 16px rgba(0,0,0,.06); }
+        .how b { color: var(--accent); display: block; margin-bottom: 2px; }
+        footer { text-align: center; color: var(--ink); font-size: .85rem; font-weight: 600; padding: 0 18px 30px; }
+        footer a { color: var(--ink); }
+        .sr { position: absolute; left: -9999px; }
+        @media (max-width: 640px) { .how, .power-list { grid-template-columns: 1fr; } .stage { aspect-ratio: 3 / 4; width: min(100%, calc(64vh * 3 / 4)); } .topbar nav a { margin-left: 0; margin-right: 14px; } }
+    </style>
+</head>
+<body>
+    <div class="scenery" aria-hidden="true">
+        <div class="sun"></div>
+        <div class="hill back"></div>
+        <div class="hill front"></div>
+        <div id="drifts"></div>
+    </div>
+    <header class="topbar">
+        <a class="brand" href="index.html">Nestor Hernandez</a>
+        <nav aria-label="Main navigation">
+            <a href="fromscratch.html">← Back to “Strings Attached”</a>
+            <a href="index.html">Home</a>
+        </nav>
+    </header>
+
+    <main>
+        <div class="eyebrow">Inspired by Vivaldi's Four Seasons</div>
+        <h1>Basket Catch</h1>
+        <p class="intro">Use the arrow keys to slide your basket and catch everything that falls for 30 seconds. Miss one and the round is over. Every new game moves to the next season, and things fall faster the longer you last. Each game drops one or two glowing power-ups at random. Missing those is free.</p>
+
+        <div class="seasons" aria-label="Seasons">
+            <span class="season-chip" data-season="0">🌸 Spring</span>
+            <span class="season-chip" data-season="1">☀️ Summer</span>
+            <span class="season-chip" data-season="2">🍂 Fall</span>
+            <span class="season-chip" data-season="3">❄️ Winter</span>
+        </div>
+
+        <div class="stage idle" id="stage">
+            <canvas id="game" aria-label="Basket Catch game area" role="img"></canvas>
+            <div class="hud" aria-hidden="true">
+                <div class="pill" id="seasonPill">🌸 Spring</div>
+                <div class="timebar"><i id="timeFill"></i></div>
+                <div class="pill"><span id="timeLeft">30.0</span>s</div>
+                <div class="pill">Caught <span id="caught">0</span></div>
+            </div>
+
+            <div class="powers" aria-hidden="true">
+                <div class="power-pill" id="pSlow" hidden>⏰ Slow-mo <span></span></div>
+                <div class="power-pill" id="pBig" hidden>🧺 Big basket <span></span></div>
+                <div class="power-pill" id="pTarget" hidden>🎯 Click items! <span></span></div>
+            </div>
+
+            <div class="touch-controls" aria-hidden="true">
+                <button id="tLeft" tabindex="-1">←</button>
+                <button id="tRight" tabindex="-1">→</button>
+            </div>
+
+            <div class="overlay" id="overlay">
+                <div class="panel" role="dialog" aria-labelledby="panelTitle">
+                    <span class="big" id="panelIcon">🧺</span>
+                    <h2 id="panelTitle">Ready for Spring?</h2>
+                    <p id="panelText">Don't let a single flower hit the ground!</p>
+                    <div class="stats" id="panelStats" hidden>
+                        <div>Caught<b id="statCaught">0</b></div>
+                        <div>Time<b id="statTime">0s</b></div>
+                        <div>Best<b id="statBest">0</b></div>
+                    </div>
+                    <button class="btn" id="startBtn">Start Spring</button>
+                    <div class="keys">Move the basket left and right with <kbd>←</kbd> <kbd>→</kbd> · <kbd>Space</kbd> starts</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="how">
+            <div><b>Move</b>Use the <kbd>←</kbd> <kbd>→</kbd> arrow keys to slide the basket along the ground.</div>
+            <div><b>Don't miss</b>One item on the ground ends the round.</div>
+            <div><b>Survive 30s</b>It speeds up and gets busier as time runs out.</div>
+        </div>
+        <div class="power-list">
+            <div><b>⏰ Clock</b>Everything falls in slow motion for 5 seconds.</div>
+            <div><b>🧺 Big basket</b>A wider basket for 10 seconds. It blinks faster and faster when it's about to run out.</div>
+            <div><b>🎯 Target</b>For 4 seconds, time slows down and you can click or tap falling items to catch them.</div>
+        </div>
+        <div class="sr" id="status" aria-live="polite"></div>
+    </main>
+
+    <footer>Basket Catch Web App · Built with AI by Nestor Hernandez · <a href="fromscratch.html">Back to “Strings Attached”</a></footer>
+
+    <script>
+    (() => {
+        const ROUND = 30; // seconds
+        const SEASONS = [
+            { name: 'Spring', icon: '🌸', items: ['🌸', '🌷', '🌼'], verb: 'flower',
+              top: '#bfe6ff', bottom: '#fde2ef', ground: '#7cc47f', accent: '#e05a8a',
+              hint: "Don't let a single flower hit the ground!" },
+            { name: 'Summer', icon: '☀️', items: ['☀️'], verb: 'sunshine',
+              top: '#4fb6f5', bottom: '#ffe7a3', ground: '#e9c46a', accent: '#f08c00',
+              hint: 'Catch every little sunshine before it lands!' },
+            { name: 'Fall', icon: '🍂', items: ['🍂', '🍁'], verb: 'leaf',
+              top: '#f9d29d', bottom: '#e9845a', ground: '#8a4b2a', accent: '#c2410c',
+              hint: 'Leaves drift side to side. Keep your eyes on them!' },
+            { name: 'Winter', icon: '❄️', items: ['❄️'], verb: 'snowflake',
+              top: '#8fb2dd', bottom: '#eef4fb', ground: '#ffffff', accent: '#2563eb',
+              hint: 'Snowflakes float and sway. Catch them all!' }
+        ];
+
+        const stage = document.getElementById('stage');
+        const canvas = document.getElementById('game');
+        const ctx = canvas.getContext('2d');
+        const $ = id => document.getElementById(id);
+        const overlay = $('overlay'), startBtn = $('startBtn'), status = $('status');
+        const chips = [...document.querySelectorAll('.season-chip')];
+
+        let W = 0, H = 0, DPR = 1, scale = 1;
+        let seasonIndex = 0;
+        let state = 'idle'; // idle | playing | over
+        let items = [], particles = [], petals = [];
+        let basket = { x: 0, w: 110, baseW: 110, h: 46 };
+        // Power-ups: seconds remaining for each
+        const POWER = {
+            slow:   { emoji: '⏰', time: 5,  label: 'Slow-mo!',       factor: 0.45 },
+            big:    { emoji: '🧺', time: 10, label: 'Big basket!',    widen: 1.8 },
+            target: { emoji: '🎯', time: 4,  label: 'Click to catch!' }
+        };
+        let powers = { slow: 0, big: 0, target: 0 };
+        let powerSchedule = [], blinkPhase = 0;   // times (in seconds) when this game's 1–2 power-ups drop
+        let keys = { left: false, right: false };
+        let elapsed = 0, spawnTimer = 0, caught = 0, lastTime = 0, missed = null, flash = 0;
+        const best = [0, 0, 0, 0];
+
+        // ---------- Sizing ----------
+        function resize() {
+            const rect = stage.getBoundingClientRect();
+            DPR = Math.min(window.devicePixelRatio || 1, 2);
+            W = rect.width; H = rect.height;
+            canvas.width = W * DPR; canvas.height = H * DPR;
+            ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+            scale = Math.max(0.65, Math.min(W / 800, 1.2));
+            basket.baseW = 120 * scale; basket.h = 50 * scale;
+            basket.w = basket.baseW * (powers.big > 0 ? POWER.big.widen : 1);
+            if (!basket.x) basket.x = W / 2;
+            basket.x = clamp(basket.x, basket.w / 2, W - basket.w / 2);
+            buildSprites();
+            draw();
+        }
+
+        // Pre-render emoji to small canvases so drawing stays fast
+        const sprites = {};
+        function buildSprites() {
+            const size = Math.round(40 * scale * DPR);
+            [...SEASONS.flatMap(s => s.items), ...Object.values(POWER).map(p => p.emoji)].forEach(e => {
+                const c = document.createElement('canvas');
+                c.width = c.height = size * 1.3;
+                const g = c.getContext('2d');
+                g.font = `${size}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
+                g.textAlign = 'center'; g.textBaseline = 'middle';
+                g.fillText(e, c.width / 2, c.height / 2 + size * 0.06);
+                sprites[e] = c;
+            });
+        }
+
+        const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+        const basketSpeed = () => 680 * scale;
+        let lastSpawnX = 0;
+        const rand = (a, b) => a + Math.random() * (b - a);
+        const season = () => SEASONS[seasonIndex];
+
+        // ---------- Difficulty ramps up over the 30 seconds ----------
+        function difficulty() {
+            const t = clamp(elapsed / ROUND, 0, 1);
+            return {
+                speed: (140 + 300 * t) * (H / 600),        // fall speed in px/s
+                interval: 1000 - 560 * t                    // ms between drops (one at a time)
+            };
+        }
+
+        function spawn() {
+            const s = season();
+            const d = difficulty();
+            const r = 20 * scale;
+            const drifty = s.name === 'Fall' || s.name === 'Winter';
+            // Random spot, but never farther than the basket can travel before this item lands
+            const reach = basketSpeed() * (d.interval / 1000) * 0.85 + basket.w * 0.35;
+            const lo = Math.max(r + 6, lastSpawnX - reach), hi = Math.min(W - r - 6, lastSpawnX + reach);
+            const x = rand(lo, hi);
+            lastSpawnX = x;
+            // Only 1 or 2 power-ups per game, at random times: when one is due, it takes this drop's place
+            let power = null;
+            if (powerSchedule.length && elapsed >= powerSchedule[0]) {
+                powerSchedule.shift();
+                const options = Object.keys(POWER).filter(k => powers[k] <= 0);
+                power = options[Math.floor(Math.random() * options.length)];
+            }
+            items.push({
+                power,
+                emoji: power ? POWER[power].emoji : s.items[Math.floor(Math.random() * s.items.length)],
+                x, y: -r, r,
+                vy: d.speed,   // same speed for every item at a given moment, so they land in the order they fell
+                swayAmp: power ? 0 : (drifty ? rand(14, 30) * scale : (s.name === 'Spring' ? 8 * scale : 0)),
+                swayFreq: rand(1.2, 2.4), phase: rand(0, Math.PI * 2),
+                spin: rand(-2, 2), angle: rand(0, Math.PI * 2), baseX: 0
+            });
+            items[items.length - 1].baseX = items[items.length - 1].x;
+        }
+
+        // ---------- Game flow ----------
+        // Page background follows the season, in the same style as the game
+        function applyPageTheme(i) {
+            const s = SEASONS[i], root = document.documentElement.style;
+            root.setProperty('--accent', s.accent);
+            root.setProperty('--sky-top', s.top);
+            root.setProperty('--sky-bottom', s.bottom);
+            root.setProperty('--ground', s.ground);
+            root.setProperty('--ground-dark', shade(s.ground, -0.08));
+            const layer = $('drifts');
+            layer.innerHTML = '';
+            for (let k = 0; k < 16; k++) {
+                const el = document.createElement('span');
+                el.className = 'drift';
+                el.textContent = s.items[k % s.items.length];
+                el.style.left = `${rand(0, 100)}vw`;
+                el.style.fontSize = `${rand(18, 34)}px`;
+                el.style.animationDuration = `${rand(12, 22)}s`;
+                el.style.animationDelay = `${-rand(0, 22)}s`;
+                el.style.setProperty('--sway', `${rand(-60, 60)}px`);
+                layer.appendChild(el);
+            }
+        }
+
+        function setSeasonUI() {
+            const s = season();
+            applyPageTheme(seasonIndex);
+            chips.forEach((c, i) => c.classList.toggle('current', i === seasonIndex));
+            $('seasonPill').textContent = `${s.icon} ${s.name}`;
+            seedBackdrop();
+        }
+
+        function showPanel({ icon, title, text, stats, button }) {
+            $('panelIcon').textContent = icon;
+            $('panelTitle').textContent = title;
+            $('panelText').textContent = text;
+            $('panelStats').hidden = !stats;
+            startBtn.textContent = button;
+            overlay.hidden = false;
+            stage.classList.add('idle');
+            setTimeout(() => startBtn.focus(), 50);
+        }
+
+        function start() {
+            if (state === 'playing') return;
+            setSeasonUI();
+            items = []; particles = []; missed = null; flash = 0;
+            elapsed = 0; spawnTimer = 500; caught = 0; lastSpawnX = W / 2;
+            basket.x = W / 2; keys.left = keys.right = false;
+            powers = { slow: 0, big: 0, target: 0 }; blinkPhase = 0;
+            const first = rand(4, 20);
+            powerSchedule = Math.random() < 0.5 ? [first] : [first, rand(first + 5, ROUND - 4)];
+            basket.w = basket.baseW; updatePowerHUD();
+            $('caught').textContent = '0';
+            overlay.hidden = true;
+            stage.classList.remove('idle');
+            state = 'playing';
+            status.textContent = `${season().name} round started.`;
+            lastTime = performance.now();
+            requestAnimationFrame(loop);
+        }
+
+        function endRound(won) {
+            state = 'over';
+            stage.classList.remove('aim');
+            const s = season();
+            best[seasonIndex] = Math.max(best[seasonIndex], caught);
+            $('statCaught').textContent = caught;
+            $('statTime').textContent = `${Math.min(elapsed, ROUND).toFixed(1)}s`;
+            $('statBest').textContent = best[seasonIndex];
+            const next = SEASONS[(seasonIndex + 1) % SEASONS.length];
+            if (won) {
+                celebrate();
+                showPanel({ icon: '🏆', title: `You caught all of ${s.name}!`,
+                    text: `${caught} caught and nothing missed. ${next.name} is next.`, stats: true,
+                    button: `Play ${next.icon} ${next.name}` });
+            } else {
+                showPanel({ icon: '💥', title: `Missed a ${s.verb}!`,
+                    text: `The round starts over. You lasted ${elapsed.toFixed(1)} seconds. Next up: ${next.name}.`, stats: true,
+                    button: `Play ${next.icon} ${next.name}` });
+            }
+            status.textContent = $('panelTitle').textContent + ' ' + $('panelText').textContent;
+            seasonIndex = (seasonIndex + 1) % SEASONS.length;
+            // Game canvas keeps the finished season behind the panel; page + chips move to the upcoming season
+            chips.forEach((c, i) => c.classList.toggle('current', i === seasonIndex));
+            applyPageTheme(seasonIndex);
+            requestAnimationFrame(loop); // let particles finish
+        }
+
+        function celebrate() {
+            const s = season();
+            for (let i = 0; i < 40; i++) {
+                particles.push({ emoji: s.items[i % s.items.length], x: rand(0, W), y: rand(-H * 0.6, -20),
+                    vy: rand(120, 260), vx: rand(-40, 40), life: 3, angle: 0, spin: rand(-3, 3), size: rand(0.6, 1.1) });
+            }
+        }
+
+        // ---------- Loop ----------
+        function loop(now) {
+            const dt = Math.min((now - lastTime) / 1000, 0.05);
+            lastTime = now;
+            if (state === 'playing') update(dt);
+            updateParticles(dt);
+            draw();
+            if (state === 'playing' || particles.length || flash > 0) requestAnimationFrame(loop);
+        }
+
+        function update(dt) {
+            elapsed += dt;
+            const remaining = Math.max(ROUND - elapsed, 0);
+            $('timeLeft').textContent = remaining.toFixed(1);
+            $('timeFill').style.width = `${(remaining / ROUND) * 100}%`;
+            if (remaining <= 0) { endRound(true); return; }
+
+            // Power-up timers
+            for (const k in powers) powers[k] = Math.max(0, powers[k] - dt);
+            basket.w = basket.baseW * (powers.big > 0 ? POWER.big.widen : 1);
+            if (powers.big > 0 && powers.big <= 5) blinkPhase += dt * (2 + (5 - powers.big) * 2.4) * Math.PI * 2; // blinks faster as it runs out
+            stage.classList.toggle('aim', powers.target > 0);
+            updatePowerHUD();
+            const slowed = powers.slow > 0 || powers.target > 0;   // 🎯 target also slows time while it lasts
+            const slow = slowed ? POWER.slow.factor : 1;
+
+            // Move basket
+            const speed = basketSpeed();
+            if (keys.left) basket.x -= speed * dt;
+            if (keys.right) basket.x += speed * dt;
+            basket.x = clamp(basket.x, basket.w / 2, W - basket.w / 2);
+
+            // Spawn
+            const d = difficulty();
+            spawnTimer -= dt * 1000 * slow;   // spawn slows too, so spacing stays fair
+            if (spawnTimer <= 0) {
+                spawn();
+                spawnTimer = d.interval * rand(0.9, 1.25);
+            }
+
+            // Fall + catch
+            const groundY = H - 18 * scale;
+            const rimY = groundY - basket.h;
+            for (let i = items.length - 1; i >= 0; i--) {
+                const it = items[i];
+                it.y += it.vy * dt * slow;
+                it.phase += it.swayFreq * dt * slow;
+                it.x = clamp(it.baseX + Math.sin(it.phase) * it.swayAmp, it.r, W - it.r);
+                it.angle += it.spin * dt;
+
+                const inBasket = Math.abs(it.x - basket.x) < basket.w / 2 + it.r * 0.3;
+                if (it.y + it.r * 0.6 >= rimY && it.y - it.r < rimY + basket.h * 0.5 && inBasket) {
+                    items.splice(i, 1);
+                    collect(it, it.x, rimY);
+                    continue;
+                }
+                if (it.y - it.r > groundY - 4) {
+                    if (it.power) { items.splice(i, 1); floatText('Missed power-up', it.x, groundY - 30 * scale, '#6b6372'); continue; } // no penalty
+                    missed = it; flash = 1;
+                    endRound(false);
+                    return;
+                }
+            }
+        }
+
+        function collect(it, x, y) {
+            pop(x, y);
+            if (it.power) {
+                const p = POWER[it.power];
+                powers[it.power] = p.time;
+                if (it.power === 'big') { blinkPhase = 0; basket.w = basket.baseW * p.widen; }
+                updatePowerHUD();
+                floatText(p.label, x, y - 30 * scale, season().accent);
+                status.textContent = `Power-up: ${p.label}`;
+                return;
+            }
+            caught++;
+            $('caught').textContent = caught;
+        }
+
+        function floatText(text, x, y, color) {
+            particles.push({ text, color, x: clamp(x, 70, W - 70), y, vx: 0, vy: -50, life: 1.3 });
+        }
+
+        function updatePowerHUD() {
+            [['slow', 'pSlow'], ['big', 'pBig'], ['target', 'pTarget']].forEach(([k, id]) => {
+                const el = $(id);
+                el.hidden = powers[k] <= 0;
+                if (powers[k] > 0) el.querySelector('span').textContent = powers[k].toFixed(1) + 's';
+            });
+        }
+
+        function pop(x, y) {
+            for (let i = 0; i < 6; i++) {
+                particles.push({ spark: true, x, y, vx: rand(-120, 120), vy: rand(-220, -80), life: 0.5, size: rand(2, 4) * scale });
+            }
+        }
+
+        function updateParticles(dt) {
+            flash = Math.max(0, flash - dt * 1.5);
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.life -= dt;
+                p.x += p.vx * dt; p.y += p.vy * dt;
+                if (p.spark) p.vy += 600 * dt; else if (!p.text) p.angle += p.spin * dt;
+                if (p.life <= 0 || p.y > H + 40) particles.splice(i, 1);
+            }
+        }
+
+        // ---------- Drawing ----------
+        function seedBackdrop() {
+            petals = Array.from({ length: 14 }, () => ({ x: Math.random(), y: Math.random(), r: rand(1.5, 3.5), a: rand(0.15, 0.4) }));
+        }
+
+        function drawBackground() {
+            const s = season();
+            const g = ctx.createLinearGradient(0, 0, 0, H);
+            g.addColorStop(0, s.top); g.addColorStop(1, s.bottom);
+            ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+
+            // soft sun / moon glow
+            ctx.fillStyle = 'rgba(255,255,255,0.35)';
+            ctx.beginPath(); ctx.arc(W * 0.82, H * 0.2, 46 * scale, 0, Math.PI * 2); ctx.fill();
+
+            // background specks
+            ctx.fillStyle = '#ffffff';
+            petals.forEach(p => { ctx.globalAlpha = p.a; ctx.beginPath(); ctx.arc(p.x * W, p.y * H * 0.8, p.r * scale, 0, Math.PI * 2); ctx.fill(); });
+            ctx.globalAlpha = 1;
+
+            // rolling hills + ground
+            const groundY = H - 18 * scale;
+            ctx.fillStyle = shade(s.ground, -0.08);
+            ctx.beginPath(); ctx.moveTo(0, groundY);
+            for (let x = 0; x <= W; x += 20) ctx.lineTo(x, groundY - 26 * scale - Math.sin(x / W * Math.PI * 2) * 16 * scale);
+            ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.fill();
+            ctx.fillStyle = s.ground; ctx.fillRect(0, groundY, W, H - groundY);
+        }
+
+        function drawBasket() {
+            const groundY = H - 18 * scale;
+            const h = basket.h;
+            let w = basket.w;
+            // Big basket blinks during its last 5 seconds (faster and faster), showing the normal size on "off" beats
+            if (powers.big > 0 && powers.big <= 5 && Math.sin(blinkPhase) < 0) w = basket.baseW;
+            const x = basket.x - w / 2, y = groundY - h;
+            // shadow
+            ctx.fillStyle = 'rgba(0,0,0,0.15)';
+            ctx.beginPath(); ctx.ellipse(basket.x, groundY + 4 * scale, w * 0.48, 6 * scale, 0, 0, Math.PI * 2); ctx.fill();
+            // handle
+            ctx.strokeStyle = '#8a5a2b'; ctx.lineWidth = 6 * scale; ctx.lineCap = 'round';
+            ctx.beginPath(); ctx.ellipse(basket.x, y + 2, w * 0.36, h * 0.85, 0, Math.PI, 0); ctx.stroke();
+            // body (tapered)
+            const inset = w * 0.1;
+            ctx.fillStyle = '#c98b4a';
+            ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + w, y); ctx.lineTo(x + w - inset, y + h); ctx.lineTo(x + inset, y + h); ctx.closePath(); ctx.fill();
+            // weave
+            ctx.save(); ctx.clip();
+            ctx.strokeStyle = '#a86c33'; ctx.lineWidth = 3 * scale;
+            for (let i = 1; i < 4; i++) { ctx.beginPath(); ctx.moveTo(x, y + (h / 4) * i); ctx.lineTo(x + w, y + (h / 4) * i); ctx.stroke(); }
+            for (let i = 0; i <= 10; i++) { const vx = x + (w / 10) * i; ctx.beginPath(); ctx.moveTo(vx, y); ctx.lineTo(vx + (basket.x - vx) * 0.1, y + h); ctx.stroke(); }
+            ctx.restore();
+            // rim
+            ctx.fillStyle = '#8a5a2b';
+            ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x - 4 * scale, y - 6 * scale, w + 8 * scale, 10 * scale, 5 * scale) : ctx.rect(x - 4 * scale, y - 6 * scale, w + 8 * scale, 10 * scale); ctx.fill();
+        }
+
+        function drawSprite(emoji, x, y, angle, s = 1) {
+            const img = sprites[emoji];
+            if (!img) return;
+            const size = img.width / DPR * s;
+            ctx.save(); ctx.translate(x, y); ctx.rotate(angle);
+            ctx.drawImage(img, -size / 2, -size / 2, size, size);
+            ctx.restore();
+        }
+
+        function draw() {
+            if (!W) return;
+            drawBackground();
+            items.forEach(it => {
+                if (it.power) {
+                    const pulse = 1 + Math.sin(performance.now() / 160) * 0.08;
+                    ctx.fillStyle = '#ffffff'; ctx.strokeStyle = season().accent; ctx.lineWidth = 4 * scale;
+                    ctx.shadowColor = season().accent; ctx.shadowBlur = 18;
+                    ctx.beginPath(); ctx.arc(it.x, it.y, it.r * 1.35 * pulse, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+                    ctx.shadowBlur = 0;
+                    drawSprite(it.emoji, it.x, it.y, 0, 0.8);
+                } else drawSprite(it.emoji, it.x, it.y, it.angle);
+            });
+            if (powers.slow > 0 || powers.target > 0) { ctx.fillStyle = 'rgba(120, 170, 255, 0.12)'; ctx.fillRect(0, 0, W, H); }
+            if (missed) {
+                ctx.strokeStyle = '#e11d48'; ctx.lineWidth = 4;
+                ctx.beginPath(); ctx.arc(missed.x, Math.min(missed.y, H - 24), missed.r * 1.4, 0, Math.PI * 2); ctx.stroke();
+                drawSprite(missed.emoji, missed.x, Math.min(missed.y, H - 24), missed.angle);
+            }
+            drawBasket();
+            particles.forEach(p => {
+                if (p.spark) { ctx.fillStyle = season().accent; ctx.globalAlpha = Math.max(p.life * 2, 0); ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1; }
+                else if (p.text) {
+                    ctx.globalAlpha = clamp(p.life, 0, 1);
+                    ctx.font = `800 ${Math.round(22 * scale)}px "Source Sans 3", sans-serif`; ctx.textAlign = 'center';
+                    ctx.lineWidth = 5; ctx.strokeStyle = '#fff'; ctx.strokeText(p.text, p.x, p.y);
+                    ctx.fillStyle = p.color; ctx.fillText(p.text, p.x, p.y);
+                    ctx.globalAlpha = 1;
+                }
+                else drawSprite(p.emoji, p.x, p.y, p.angle, p.size);
+            });
+            if (flash > 0) { ctx.fillStyle = `rgba(225, 29, 72, ${flash * 0.35})`; ctx.fillRect(0, 0, W, H); }
+        }
+
+        function shade(hex, amt) {
+            const n = parseInt(hex.slice(1), 16);
+            const f = c => clamp(Math.round(c + 255 * amt), 0, 255);
+            return `rgb(${f(n >> 16)}, ${f((n >> 8) & 255)}, ${f(n & 255)})`;
+        }
+
+        // ---------- Input ----------
+        // Arrow keys move the basket along the x-axis only
+        window.addEventListener('keydown', e => {
+            if (e.key === 'ArrowLeft') { keys.left = true; e.preventDefault(); }
+            if (e.key === 'ArrowRight') { keys.right = true; e.preventDefault(); }
+            if ((e.key === ' ' || e.key === 'Enter') && state !== 'playing' && document.activeElement !== startBtn) { e.preventDefault(); start(); }
+        });
+        window.addEventListener('keyup', e => {
+            if (e.key === 'ArrowLeft') keys.left = false;
+            if (e.key === 'ArrowRight') keys.right = false;
+        });
+        // On-screen arrows for phones/tablets (act like holding the arrow keys)
+        [['tLeft', 'left'], ['tRight', 'right']].forEach(([id, dir]) => {
+            const b = $(id);
+            b.addEventListener('pointerdown', e => { e.preventDefault(); keys[dir] = true; });
+            ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => b.addEventListener(ev, () => { keys[dir] = false; }));
+        });
+        window.addEventListener('blur', () => { keys.left = keys.right = false; });
+        startBtn.addEventListener('click', start);
+
+        // 🎯 Target power-up: click/tap a falling item to catch it
+        canvas.addEventListener('pointerdown', e => {
+            if (state !== 'playing' || powers.target <= 0) return;
+            const r = canvas.getBoundingClientRect();
+            const x = e.clientX - r.left, y = e.clientY - r.top;
+            let hit = -1, bestD = Infinity;
+            items.forEach((it, i) => { const d = Math.hypot(it.x - x, it.y - y); if (d < it.r * 1.9 && d < bestD) { bestD = d; hit = i; } });
+            if (hit >= 0) { const it = items.splice(hit, 1)[0]; collect(it, it.x, it.y); }
+        });
+
+        // Pause-safe: if the tab is hidden mid-round, don't let a huge time jump drop everything
+        document.addEventListener('visibilitychange', () => { lastTime = performance.now(); });
+        window.addEventListener('resize', resize);
+
+        // ---------- Init ----------
+        setSeasonUI();
+        resize();
+        $('panelText').textContent = season().hint;
+    })();
+    </script>
+</body>
+</html>
