@@ -6,7 +6,7 @@
     <meta name="description" content="Basket Catch: a four-seasons catching game by Nestor Hernandez." />
     <meta name="author" content="Nestor Hernandez" />
     <title>Basket Catch Web App | Nestor Hernandez</title>
-    <link rel="icon" type="image/x-icon" href="assets/favicon.ico" />
+    <link rel="icon" type="image/x-icon" href="./favicon.ico" />
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;800&family=Source+Sans+3:wght@400;600;700;800&display=swap" rel="stylesheet" />
     <style>
         :root {
@@ -126,10 +126,10 @@
         <div id="drifts"></div>
     </div>
     <header class="topbar">
-        <a class="brand" href="index.html">Nestor Hernandez</a>
+        <a class="brand" href="./index.html">Nestor Hernandez</a>
         <nav aria-label="Main navigation">
-            <a href="fromscratch.html">← Back to “Strings Attached”</a>
-            <a href="index.html">Home</a>
+            <a href="./fromscratch.html">← Back to “Strings Attached”</a>
+            <a href="./index.html">Home</a>
         </nav>
     </header>
 
@@ -194,24 +194,16 @@
         <div class="sr" id="status" aria-live="polite"></div>
     </main>
 
-    <footer>Basket Catch Web App · Built with AI by Nestor Hernandez · <a href="fromscratch.html">Back to “Strings Attached”</a></footer>
+    <footer>Basket Catch Web App · Built with AI by Nestor Hernandez · <a href="./fromscratch.html">Back to “Strings Attached”</a></footer>
 
     <script>
     (() => {
-        const ROUND = 30; // seconds
+        const ROUND = 30;
         const SEASONS = [
-            { name: 'Spring', icon: '🌸', items: ['🌸', '🌷', '🌼'], verb: 'flower',
-              top: '#bfe6ff', bottom: '#fde2ef', ground: '#7cc47f', accent: '#e05a8a',
-              hint: "Don't let a single flower hit the ground!" },
-            { name: 'Summer', icon: '☀️', items: ['☀️'], verb: 'sunshine',
-              top: '#4fb6f5', bottom: '#ffe7a3', ground: '#e9c46a', accent: '#f08c00',
-              hint: 'Catch every little sunshine before it lands!' },
-            { name: 'Fall', icon: '🍂', items: ['🍂', '🍁'], verb: 'leaf',
-              top: '#f9d29d', bottom: '#e9845a', ground: '#8a4b2a', accent: '#c2410c',
-              hint: 'Leaves drift side to side. Keep your eyes on them!' },
-            { name: 'Winter', icon: '❄️', items: ['❄️'], verb: 'snowflake',
-              top: '#8fb2dd', bottom: '#eef4fb', ground: '#ffffff', accent: '#2563eb',
-              hint: 'Snowflakes float and sway. Catch them all!' }
+            { name: 'Spring', icon: '🌸', items: ['🌸', '🌷', '🌼'], verb: 'flower', top: '#bfe6ff', bottom: '#fde2ef', ground: '#7cc47f', accent: '#e05a8a', hint: "Don't let a single flower hit the ground!" },
+            { name: 'Summer', icon: '☀️', items: ['☀️'], verb: 'sunshine', top: '#4fb6f5', bottom: '#ffe7a3', ground: '#e9c46a', accent: '#f08c00', hint: 'Catch every little sunshine before it lands!' },
+            { name: 'Fall', icon: '🍂', items: ['🍂', '🍁'], verb: 'leaf', top: '#f9d29d', bottom: '#e9845a', ground: '#8a4b2a', accent: '#c2410c', hint: 'Leaves drift side to side. Keep your eyes on them!' },
+            { name: 'Winter', icon: '❄️', items: ['❄️'], verb: 'snowflake', top: '#8fb2dd', bottom: '#eef4fb', ground: '#ffffff', accent: '#2563eb', hint: 'Snowflakes float and sway. Catch them all!' }
         ];
 
         const stage = document.getElementById('stage');
@@ -223,22 +215,20 @@
 
         let W = 0, H = 0, DPR = 1, scale = 1;
         let seasonIndex = 0;
-        let state = 'idle'; // idle | playing | over
+        let state = 'idle';
         let items = [], particles = [], petals = [];
         let basket = { x: 0, w: 110, baseW: 110, h: 46 };
-        // Power-ups: seconds remaining for each
         const POWER = {
-            slow:   { emoji: '⏰', time: 5,  label: 'Slow-mo!',       factor: 0.45 },
-            big:    { emoji: '🧺', time: 10, label: 'Big basket!',    widen: 1.8 },
-            target: { emoji: '🎯', time: 4,  label: 'Click to catch!' }
+            slow: { emoji: '⏰', time: 5, label: 'Slow-mo!', factor: 0.45 },
+            big: { emoji: '🧺', time: 10, label: 'Big basket!', widen: 1.8 },
+            target: { emoji: '🎯', time: 4, label: 'Click to catch!' }
         };
         let powers = { slow: 0, big: 0, target: 0 };
-        let powerSchedule = [], blinkPhase = 0;   // times (in seconds) when this game's 1–2 power-ups drop
+        let powerSchedule = [], blinkPhase = 0;
         let keys = { left: false, right: false };
         let elapsed = 0, spawnTimer = 0, caught = 0, lastTime = 0, missed = null, flash = 0;
         const best = [0, 0, 0, 0];
 
-        // ---------- Sizing ----------
         function resize() {
             const rect = stage.getBoundingClientRect();
             DPR = Math.min(window.devicePixelRatio || 1, 2);
@@ -250,22 +240,16 @@
             basket.w = basket.baseW * (powers.big > 0 ? POWER.big.widen : 1);
             if (!basket.x) basket.x = W / 2;
             basket.x = clamp(basket.x, basket.w / 2, W - basket.w / 2);
-            buildSprites();
-            draw();
+            buildSprites(); draw();
         }
 
-        // Pre-render emoji to small canvases so drawing stays fast
         const sprites = {};
         function buildSprites() {
             const size = Math.round(40 * scale * DPR);
             [...SEASONS.flatMap(s => s.items), ...Object.values(POWER).map(p => p.emoji)].forEach(e => {
-                const c = document.createElement('canvas');
-                c.width = c.height = size * 1.3;
-                const g = c.getContext('2d');
-                g.font = `${size}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
-                g.textAlign = 'center'; g.textBaseline = 'middle';
-                g.fillText(e, c.width / 2, c.height / 2 + size * 0.06);
-                sprites[e] = c;
+                const c = document.createElement('canvas'); c.width = c.height = size * 1.3;
+                const g = c.getContext('2d'); g.font = `${size}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+                g.fillText(e, c.width / 2, c.height / 2 + size * 0.06); sprites[e] = c;
             });
         }
 
@@ -275,394 +259,154 @@
         const rand = (a, b) => a + Math.random() * (b - a);
         const season = () => SEASONS[seasonIndex];
 
-        // ---------- Difficulty ramps up over the 30 seconds ----------
         function difficulty() {
             const t = clamp(elapsed / ROUND, 0, 1);
-            return {
-                speed: (140 + 300 * t) * (H / 600),        // fall speed in px/s
-                interval: 1000 - 560 * t                    // ms between drops (one at a time)
-            };
+            return { speed: (140 + 300 * t) * (H / 600), interval: 1000 - 560 * t };
         }
 
         function spawn() {
-            const s = season();
-            const d = difficulty();
-            const r = 20 * scale;
+            const s = season(), d = difficulty(), r = 20 * scale;
             const drifty = s.name === 'Fall' || s.name === 'Winter';
-            // Random spot, but never farther than the basket can travel before this item lands
             const reach = basketSpeed() * (d.interval / 1000) * 0.85 + basket.w * 0.35;
             const lo = Math.max(r + 6, lastSpawnX - reach), hi = Math.min(W - r - 6, lastSpawnX + reach);
-            const x = rand(lo, hi);
-            lastSpawnX = x;
-            // Only 1 or 2 power-ups per game, at random times: when one is due, it takes this drop's place
+            const x = rand(lo, hi); lastSpawnX = x;
             let power = null;
             if (powerSchedule.length && elapsed >= powerSchedule[0]) {
                 powerSchedule.shift();
                 const options = Object.keys(POWER).filter(k => powers[k] <= 0);
                 power = options[Math.floor(Math.random() * options.length)];
             }
-            items.push({
-                power,
-                emoji: power ? POWER[power].emoji : s.items[Math.floor(Math.random() * s.items.length)],
-                x, y: -r, r,
-                vy: d.speed,   // same speed for every item at a given moment, so they land in the order they fell
-                swayAmp: power ? 0 : (drifty ? rand(14, 30) * scale : (s.name === 'Spring' ? 8 * scale : 0)),
-                swayFreq: rand(1.2, 2.4), phase: rand(0, Math.PI * 2),
-                spin: rand(-2, 2), angle: rand(0, Math.PI * 2), baseX: 0
-            });
-            items[items.length - 1].baseX = items[items.length - 1].x;
+            items.push({ power, emoji: power ? POWER[power].emoji : s.items[Math.floor(Math.random() * s.items.length)], x, y: -r, r, vy: d.speed, swayAmp: power ? 0 : (drifty ? rand(14, 30) * scale : (s.name === 'Spring' ? 8 * scale : 0)), swayFreq: rand(1.2, 2.4), phase: rand(0, Math.PI * 2), spin: rand(-2, 2), angle: rand(0, Math.PI * 2), baseX: x });
         }
 
-        // ---------- Game flow ----------
-        // Page background follows the season, in the same style as the game
         function applyPageTheme(i) {
             const s = SEASONS[i], root = document.documentElement.style;
-            root.setProperty('--accent', s.accent);
-            root.setProperty('--sky-top', s.top);
-            root.setProperty('--sky-bottom', s.bottom);
-            root.setProperty('--ground', s.ground);
-            root.setProperty('--ground-dark', shade(s.ground, -0.08));
-            const layer = $('drifts');
-            layer.innerHTML = '';
+            root.setProperty('--accent', s.accent); root.setProperty('--sky-top', s.top); root.setProperty('--sky-bottom', s.bottom);
+            root.setProperty('--ground', s.ground); root.setProperty('--ground-dark', shade(s.ground, -0.08));
+            const layer = $('drifts'); layer.innerHTML = '';
             for (let k = 0; k < 16; k++) {
-                const el = document.createElement('span');
-                el.className = 'drift';
-                el.textContent = s.items[k % s.items.length];
-                el.style.left = `${rand(0, 100)}vw`;
-                el.style.fontSize = `${rand(18, 34)}px`;
-                el.style.animationDuration = `${rand(12, 22)}s`;
-                el.style.animationDelay = `${-rand(0, 22)}s`;
-                el.style.setProperty('--sway', `${rand(-60, 60)}px`);
-                layer.appendChild(el);
+                const el = document.createElement('span'); el.className = 'drift'; el.textContent = s.items[k % s.items.length];
+                el.style.left = `${rand(0, 100)}vw`; el.style.fontSize = `${rand(18, 34)}px`; el.style.animationDuration = `${rand(12, 22)}s`; el.style.animationDelay = `${-rand(0, 22)}s`; el.style.setProperty('--sway', `${rand(-60, 60)}px`); layer.appendChild(el);
             }
         }
 
         function setSeasonUI() {
-            const s = season();
-            applyPageTheme(seasonIndex);
-            chips.forEach((c, i) => c.classList.toggle('current', i === seasonIndex));
-            $('seasonPill').textContent = `${s.icon} ${s.name}`;
-            seedBackdrop();
+            applyPageTheme(seasonIndex); chips.forEach((c, i) => c.classList.toggle('current', i === seasonIndex)); $('seasonPill').textContent = `${season().icon} ${season().name}`; seedBackdrop();
         }
 
         function showPanel({ icon, title, text, stats, button }) {
-            $('panelIcon').textContent = icon;
-            $('panelTitle').textContent = title;
-            $('panelText').textContent = text;
-            $('panelStats').hidden = !stats;
-            startBtn.textContent = button;
-            overlay.hidden = false;
-            stage.classList.add('idle');
-            setTimeout(() => startBtn.focus(), 50);
+            $('panelIcon').textContent = icon; $('panelTitle').textContent = title; $('panelText').textContent = text;
+            $('panelStats').hidden = !stats; startBtn.textContent = button; overlay.hidden = false; stage.classList.add('idle'); setTimeout(() => startBtn.focus(), 50);
         }
 
         function start() {
             if (state === 'playing') return;
-            setSeasonUI();
-            items = []; particles = []; missed = null; flash = 0;
+            setSeasonUI(); items = []; particles = []; missed = null; flash = 0;
             elapsed = 0; spawnTimer = 500; caught = 0; lastSpawnX = W / 2;
-            basket.x = W / 2; keys.left = keys.right = false;
-            powers = { slow: 0, big: 0, target: 0 }; blinkPhase = 0;
-            const first = rand(4, 20);
-            powerSchedule = Math.random() < 0.5 ? [first] : [first, rand(first + 5, ROUND - 4)];
-            basket.w = basket.baseW; updatePowerHUD();
-            $('caught').textContent = '0';
-            overlay.hidden = true;
-            stage.classList.remove('idle');
-            state = 'playing';
-            status.textContent = `${season().name} round started.`;
-            lastTime = performance.now();
-            requestAnimationFrame(loop);
+            basket.x = W / 2; keys.left = keys.right = false; powers = { slow: 0, big: 0, target: 0 }; blinkPhase = 0;
+            const first = rand(4, 20); powerSchedule = Math.random() < 0.5 ? [first] : [first, rand(first + 5, ROUND - 4)];
+            basket.w = basket.baseW; updatePowerHUD(); $('caught').textContent = '0'; overlay.hidden = true; stage.classList.remove('idle'); state = 'playing';
+            status.textContent = `${season().name} round started.`; lastTime = performance.now(); requestAnimationFrame(loop);
         }
 
         function endRound(won) {
-            state = 'over';
-            stage.classList.remove('aim');
-            const s = season();
-            best[seasonIndex] = Math.max(best[seasonIndex], caught);
-            $('statCaught').textContent = caught;
-            $('statTime').textContent = `${Math.min(elapsed, ROUND).toFixed(1)}s`;
-            $('statBest').textContent = best[seasonIndex];
+            state = 'over'; stage.classList.remove('aim'); const s = season(); best[seasonIndex] = Math.max(best[seasonIndex], caught);
+            $('statCaught').textContent = caught; $('statTime').textContent = `${Math.min(elapsed, ROUND).toFixed(1)}s`; $('statBest').textContent = best[seasonIndex];
             const next = SEASONS[(seasonIndex + 1) % SEASONS.length];
-            if (won) {
-                celebrate();
-                showPanel({ icon: '🏆', title: `You caught all of ${s.name}!`,
-                    text: `${caught} caught and nothing missed. ${next.name} is next.`, stats: true,
-                    button: `Play ${next.icon} ${next.name}` });
-            } else {
-                showPanel({ icon: '💥', title: `Missed a ${s.verb}!`,
-                    text: `The round starts over. You lasted ${elapsed.toFixed(1)} seconds. Next up: ${next.name}.`, stats: true,
-                    button: `Play ${next.icon} ${next.name}` });
-            }
+            if (won) { celebrate(); showPanel({ icon: '🏆', title: `You caught all of ${s.name}!`, text: `${caught} caught and nothing missed. ${next.name} is next.`, stats: true, button: `Play ${next.icon} ${next.name}` }); }
+            else { showPanel({ icon: '💥', title: `Missed a ${s.verb}!`, text: `The round starts over. You lasted ${elapsed.toFixed(1)} seconds. Next up: ${next.name}.`, stats: true, button: `Play ${next.icon} ${next.name}` }); }
             status.textContent = $('panelTitle').textContent + ' ' + $('panelText').textContent;
-            seasonIndex = (seasonIndex + 1) % SEASONS.length;
-            // Game canvas keeps the finished season behind the panel; page + chips move to the upcoming season
-            chips.forEach((c, i) => c.classList.toggle('current', i === seasonIndex));
-            applyPageTheme(seasonIndex);
-            requestAnimationFrame(loop); // let particles finish
+            seasonIndex = (seasonIndex + 1) % SEASONS.length; chips.forEach((c, i) => c.classList.toggle('current', i === seasonIndex)); applyPageTheme(seasonIndex); requestAnimationFrame(loop);
         }
 
         function celebrate() {
             const s = season();
-            for (let i = 0; i < 40; i++) {
-                particles.push({ emoji: s.items[i % s.items.length], x: rand(0, W), y: rand(-H * 0.6, -20),
-                    vy: rand(120, 260), vx: rand(-40, 40), life: 3, angle: 0, spin: rand(-3, 3), size: rand(0.6, 1.1) });
-            }
+            for (let i = 0; i < 40; i++) particles.push({ emoji: s.items[i % s.items.length], x: rand(0, W), y: rand(-H * 0.6, -20), vy: rand(120, 260), vx: rand(-40, 40), life: 3, angle: 0, spin: rand(-3, 3), size: rand(0.6, 1.1) });
         }
 
-        // ---------- Loop ----------
         function loop(now) {
-            const dt = Math.min((now - lastTime) / 1000, 0.05);
-            lastTime = now;
-            if (state === 'playing') update(dt);
-            updateParticles(dt);
-            draw();
+            const dt = Math.min((now - lastTime) / 1000, 0.05); lastTime = now;
+            if (state === 'playing') update(dt); updateParticles(dt); draw();
             if (state === 'playing' || particles.length || flash > 0) requestAnimationFrame(loop);
         }
 
         function update(dt) {
-            elapsed += dt;
-            const remaining = Math.max(ROUND - elapsed, 0);
-            $('timeLeft').textContent = remaining.toFixed(1);
-            $('timeFill').style.width = `${(remaining / ROUND) * 100}%`;
-            if (remaining <= 0) { endRound(true); return; }
-
-            // Power-up timers
+            elapsed += dt; const remaining = Math.max(ROUND - elapsed, 0); $('timeLeft').textContent = remaining.toFixed(1); $('timeFill').style.width = `${(remaining / ROUND) * 100}%`; if (remaining <= 0) { endRound(true); return; }
             for (const k in powers) powers[k] = Math.max(0, powers[k] - dt);
-            basket.w = basket.baseW * (powers.big > 0 ? POWER.big.widen : 1);
-            if (powers.big > 0 && powers.big <= 5) blinkPhase += dt * (2 + (5 - powers.big) * 2.4) * Math.PI * 2; // blinks faster as it runs out
-            stage.classList.toggle('aim', powers.target > 0);
-            updatePowerHUD();
-            const slowed = powers.slow > 0 || powers.target > 0;   // 🎯 target also slows time while it lasts
-            const slow = slowed ? POWER.slow.factor : 1;
-
-            // Move basket
-            const speed = basketSpeed();
-            if (keys.left) basket.x -= speed * dt;
-            if (keys.right) basket.x += speed * dt;
-            basket.x = clamp(basket.x, basket.w / 2, W - basket.w / 2);
-
-            // Spawn
-            const d = difficulty();
-            spawnTimer -= dt * 1000 * slow;   // spawn slows too, so spacing stays fair
-            if (spawnTimer <= 0) {
-                spawn();
-                spawnTimer = d.interval * rand(0.9, 1.25);
-            }
-
-            // Fall + catch
-            const groundY = H - 18 * scale;
-            const rimY = groundY - basket.h;
+            basket.w = basket.baseW * (powers.big > 0 ? POWER.big.widen : 1); if (powers.big > 0 && powers.big <= 5) blinkPhase += dt * (2 + (5 - powers.big) * 2.4) * Math.PI * 2;
+            stage.classList.toggle('aim', powers.target > 0); updatePowerHUD(); const slow = (powers.slow > 0 || powers.target > 0) ? POWER.slow.factor : 1;
+            const speed = basketSpeed(); if (keys.left) basket.x -= speed * dt; if (keys.right) basket.x += speed * dt; basket.x = clamp(basket.x, basket.w / 2, W - basket.w / 2);
+            const d = difficulty(); spawnTimer -= dt * 1000 * slow; if (spawnTimer <= 0) { spawn(); spawnTimer = d.interval * rand(0.9, 1.25); }
+            const groundY = H - 18 * scale, rimY = groundY - basket.h;
             for (let i = items.length - 1; i >= 0; i--) {
-                const it = items[i];
-                it.y += it.vy * dt * slow;
-                it.phase += it.swayFreq * dt * slow;
-                it.x = clamp(it.baseX + Math.sin(it.phase) * it.swayAmp, it.r, W - it.r);
-                it.angle += it.spin * dt;
-
+                const it = items[i]; it.y += it.vy * dt * slow; it.phase += it.swayFreq * dt * slow;
+                it.x = clamp(it.baseX + Math.sin(it.phase) * it.swayAmp, it.r, W - it.r); it.angle += it.spin * dt;
                 const inBasket = Math.abs(it.x - basket.x) < basket.w / 2 + it.r * 0.3;
-                if (it.y + it.r * 0.6 >= rimY && it.y - it.r < rimY + basket.h * 0.5 && inBasket) {
-                    items.splice(i, 1);
-                    collect(it, it.x, rimY);
-                    continue;
-                }
-                if (it.y - it.r > groundY - 4) {
-                    if (it.power) { items.splice(i, 1); floatText('Missed power-up', it.x, groundY - 30 * scale, '#6b6372'); continue; } // no penalty
-                    missed = it; flash = 1;
-                    endRound(false);
-                    return;
-                }
+                if (it.y + it.r * 0.6 >= rimY && it.y - it.r < rimY + basket.h * 0.5 && inBasket) { items.splice(i, 1); collect(it, it.x, rimY); continue; }
+                if (it.y - it.r > groundY - 4) { if (it.power) { items.splice(i, 1); floatText('Missed power-up', it.x, groundY - 30 * scale, '#6b6372'); continue; } missed = it; flash = 1; endRound(false); return; }
             }
         }
 
         function collect(it, x, y) {
             pop(x, y);
-            if (it.power) {
-                const p = POWER[it.power];
-                powers[it.power] = p.time;
-                if (it.power === 'big') { blinkPhase = 0; basket.w = basket.baseW * p.widen; }
-                updatePowerHUD();
-                floatText(p.label, x, y - 30 * scale, season().accent);
-                status.textContent = `Power-up: ${p.label}`;
-                return;
-            }
-            caught++;
-            $('caught').textContent = caught;
+            if (it.power) { const p = POWER[it.power]; powers[it.power] = p.time; if (it.power === 'big') { blinkPhase = 0; basket.w = basket.baseW * p.widen; } updatePowerHUD(); floatText(p.label, x, y - 30 * scale, season().accent); status.textContent = `Power-up: ${p.label}`; return; }
+            caught++; $('caught').textContent = caught;
         }
 
-        function floatText(text, x, y, color) {
-            particles.push({ text, color, x: clamp(x, 70, W - 70), y, vx: 0, vy: -50, life: 1.3 });
-        }
+        function floatText(text, x, y, color) { particles.push({ text, color, x: clamp(x, 70, W - 70), y, vx: 0, vy: -50, life: 1.3 }); }
 
-        function updatePowerHUD() {
-            [['slow', 'pSlow'], ['big', 'pBig'], ['target', 'pTarget']].forEach(([k, id]) => {
-                const el = $(id);
-                el.hidden = powers[k] <= 0;
-                if (powers[k] > 0) el.querySelector('span').textContent = powers[k].toFixed(1) + 's';
-            });
-        }
+        function updatePowerHUD() { [['slow', 'pSlow'], ['big', 'pBig'], ['target', 'pTarget']].forEach(([k, id]) => { const el = $(id); el.hidden = powers[k] <= 0; if (powers[k] > 0) el.querySelector('span').textContent = powers[k].toFixed(1) + 's'; }); }
 
-        function pop(x, y) {
-            for (let i = 0; i < 6; i++) {
-                particles.push({ spark: true, x, y, vx: rand(-120, 120), vy: rand(-220, -80), life: 0.5, size: rand(2, 4) * scale });
-            }
-        }
+        function pop(x, y) { for (let i = 0; i < 6; i++) particles.push({ spark: true, x, y, vx: rand(-120, 120), vy: rand(-220, -80), life: 0.5, size: rand(2, 4) * scale }); }
 
         function updateParticles(dt) {
             flash = Math.max(0, flash - dt * 1.5);
-            for (let i = particles.length - 1; i >= 0; i--) {
-                const p = particles[i];
-                p.life -= dt;
-                p.x += p.vx * dt; p.y += p.vy * dt;
-                if (p.spark) p.vy += 600 * dt; else if (!p.text) p.angle += p.spin * dt;
-                if (p.life <= 0 || p.y > H + 40) particles.splice(i, 1);
-            }
+            for (let i = particles.length - 1; i >= 0; i--) { const p = particles[i]; p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; if (p.spark) p.vy += 600 * dt; else if (!p.text) p.angle += p.spin * dt; if (p.life <= 0 || p.y > H + 40) particles.splice(i, 1); }
         }
 
-        // ---------- Drawing ----------
-        function seedBackdrop() {
-            petals = Array.from({ length: 14 }, () => ({ x: Math.random(), y: Math.random(), r: rand(1.5, 3.5), a: rand(0.15, 0.4) }));
-        }
+        function seedBackdrop() { petals = Array.from({ length: 14 }, () => ({ x: Math.random(), y: Math.random(), r: rand(1.5, 3.5), a: rand(0.15, 0.4) })); }
 
         function drawBackground() {
-            const s = season();
-            const g = ctx.createLinearGradient(0, 0, 0, H);
-            g.addColorStop(0, s.top); g.addColorStop(1, s.bottom);
-            ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-
-            // soft sun / moon glow
-            ctx.fillStyle = 'rgba(255,255,255,0.35)';
-            ctx.beginPath(); ctx.arc(W * 0.82, H * 0.2, 46 * scale, 0, Math.PI * 2); ctx.fill();
-
-            // background specks
-            ctx.fillStyle = '#ffffff';
-            petals.forEach(p => { ctx.globalAlpha = p.a; ctx.beginPath(); ctx.arc(p.x * W, p.y * H * 0.8, p.r * scale, 0, Math.PI * 2); ctx.fill(); });
-            ctx.globalAlpha = 1;
-
-            // rolling hills + ground
-            const groundY = H - 18 * scale;
-            ctx.fillStyle = shade(s.ground, -0.08);
-            ctx.beginPath(); ctx.moveTo(0, groundY);
-            for (let x = 0; x <= W; x += 20) ctx.lineTo(x, groundY - 26 * scale - Math.sin(x / W * Math.PI * 2) * 16 * scale);
-            ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.fill();
-            ctx.fillStyle = s.ground; ctx.fillRect(0, groundY, W, H - groundY);
+            const s = season(), g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, s.top); g.addColorStop(1, s.bottom); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+            ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.beginPath(); ctx.arc(W * 0.82, H * 0.2, 46 * scale, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#ffffff'; petals.forEach(p => { ctx.globalAlpha = p.a; ctx.beginPath(); ctx.arc(p.x * W, p.y * H * 0.8, p.r * scale, 0, Math.PI * 2); ctx.fill(); }); ctx.globalAlpha = 1;
+            const groundY = H - 18 * scale; ctx.fillStyle = shade(s.ground, -0.08); ctx.beginPath(); ctx.moveTo(0, groundY); for (let x = 0; x <= W; x += 20) ctx.lineTo(x, groundY - 26 * scale - Math.sin(x / W * Math.PI * 2) * 16 * scale); ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.fill(); ctx.fillStyle = s.ground; ctx.fillRect(0, groundY, W, H - groundY);
         }
 
         function drawBasket() {
-            const groundY = H - 18 * scale;
-            const h = basket.h;
-            let w = basket.w;
-            // Big basket blinks during its last 5 seconds (faster and faster), showing the normal size on "off" beats
+            const groundY = H - 18 * scale, h = basket.h; let w = basket.w;
             if (powers.big > 0 && powers.big <= 5 && Math.sin(blinkPhase) < 0) w = basket.baseW;
             const x = basket.x - w / 2, y = groundY - h;
-            // shadow
-            ctx.fillStyle = 'rgba(0,0,0,0.15)';
-            ctx.beginPath(); ctx.ellipse(basket.x, groundY + 4 * scale, w * 0.48, 6 * scale, 0, 0, Math.PI * 2); ctx.fill();
-            // handle
-            ctx.strokeStyle = '#8a5a2b'; ctx.lineWidth = 6 * scale; ctx.lineCap = 'round';
-            ctx.beginPath(); ctx.ellipse(basket.x, y + 2, w * 0.36, h * 0.85, 0, Math.PI, 0); ctx.stroke();
-            // body (tapered)
-            const inset = w * 0.1;
-            ctx.fillStyle = '#c98b4a';
-            ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + w, y); ctx.lineTo(x + w - inset, y + h); ctx.lineTo(x + inset, y + h); ctx.closePath(); ctx.fill();
-            // weave
-            ctx.save(); ctx.clip();
-            ctx.strokeStyle = '#a86c33'; ctx.lineWidth = 3 * scale;
-            for (let i = 1; i < 4; i++) { ctx.beginPath(); ctx.moveTo(x, y + (h / 4) * i); ctx.lineTo(x + w, y + (h / 4) * i); ctx.stroke(); }
-            for (let i = 0; i <= 10; i++) { const vx = x + (w / 10) * i; ctx.beginPath(); ctx.moveTo(vx, y); ctx.lineTo(vx + (basket.x - vx) * 0.1, y + h); ctx.stroke(); }
-            ctx.restore();
-            // rim
-            ctx.fillStyle = '#8a5a2b';
-            ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x - 4 * scale, y - 6 * scale, w + 8 * scale, 10 * scale, 5 * scale) : ctx.rect(x - 4 * scale, y - 6 * scale, w + 8 * scale, 10 * scale); ctx.fill();
+            ctx.fillStyle = 'rgba(0,0,0,0.15)'; ctx.beginPath(); ctx.ellipse(basket.x, groundY + 4 * scale, w * 0.48, 6 * scale, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = '#8a5a2b'; ctx.lineWidth = 6 * scale; ctx.lineCap = 'round'; ctx.beginPath(); ctx.ellipse(basket.x, y + 2, w * 0.36, h * 0.85, 0, Math.PI, 0); ctx.stroke();
+            const inset = w * 0.1; ctx.fillStyle = '#c98b4a'; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + w, y); ctx.lineTo(x + w - inset, y + h); ctx.lineTo(x + inset, y + h); ctx.closePath(); ctx.fill();
+            ctx.save(); ctx.clip(); ctx.strokeStyle = '#a86c33'; ctx.lineWidth = 3 * scale; for (let i = 1; i < 4; i++) { ctx.beginPath(); ctx.moveTo(x, y + (h / 4) * i); ctx.lineTo(x + w, y + (h / 4) * i); ctx.stroke(); } for (let i = 0; i <= 10; i++) { const vx = x + (w / 10) * i; ctx.beginPath(); ctx.moveTo(vx, y); ctx.lineTo(vx + (basket.x - vx) * 0.1, y + h); ctx.stroke(); } ctx.restore();
+            ctx.fillStyle = '#8a5a2b'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x - 4 * scale, y - 6 * scale, w + 8 * scale, 10 * scale, 5 * scale) : ctx.rect(x - 4 * scale, y - 6 * scale, w + 8 * scale, 10 * scale); ctx.fill();
         }
 
-        function drawSprite(emoji, x, y, angle, s = 1) {
-            const img = sprites[emoji];
-            if (!img) return;
-            const size = img.width / DPR * s;
-            ctx.save(); ctx.translate(x, y); ctx.rotate(angle);
-            ctx.drawImage(img, -size / 2, -size / 2, size, size);
-            ctx.restore();
-        }
+        function drawSprite(emoji, x, y, angle, s = 1) { const img = sprites[emoji]; if (!img) return; const size = img.width / DPR * s; ctx.save(); ctx.translate(x, y); ctx.rotate(angle); ctx.drawImage(img, -size / 2, -size / 2, size, size); ctx.restore(); }
 
         function draw() {
-            if (!W) return;
-            drawBackground();
-            items.forEach(it => {
-                if (it.power) {
-                    const pulse = 1 + Math.sin(performance.now() / 160) * 0.08;
-                    ctx.fillStyle = '#ffffff'; ctx.strokeStyle = season().accent; ctx.lineWidth = 4 * scale;
-                    ctx.shadowColor = season().accent; ctx.shadowBlur = 18;
-                    ctx.beginPath(); ctx.arc(it.x, it.y, it.r * 1.35 * pulse, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-                    ctx.shadowBlur = 0;
-                    drawSprite(it.emoji, it.x, it.y, 0, 0.8);
-                } else drawSprite(it.emoji, it.x, it.y, it.angle);
-            });
+            if (!W) return; drawBackground();
+            items.forEach(it => { if (it.power) { const pulse = 1 + Math.sin(performance.now() / 160) * 0.08; ctx.fillStyle = '#ffffff'; ctx.strokeStyle = season().accent; ctx.lineWidth = 4 * scale; ctx.shadowColor = season().accent; ctx.shadowBlur = 18; ctx.beginPath(); ctx.arc(it.x, it.y, it.r * 1.35 * pulse, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.shadowBlur = 0; drawSprite(it.emoji, it.x, it.y, 0, 0.8); } else drawSprite(it.emoji, it.x, it.y, it.angle); });
             if (powers.slow > 0 || powers.target > 0) { ctx.fillStyle = 'rgba(120, 170, 255, 0.12)'; ctx.fillRect(0, 0, W, H); }
-            if (missed) {
-                ctx.strokeStyle = '#e11d48'; ctx.lineWidth = 4;
-                ctx.beginPath(); ctx.arc(missed.x, Math.min(missed.y, H - 24), missed.r * 1.4, 0, Math.PI * 2); ctx.stroke();
-                drawSprite(missed.emoji, missed.x, Math.min(missed.y, H - 24), missed.angle);
-            }
+            if (missed) { ctx.strokeStyle = '#e11d48'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(missed.x, Math.min(missed.y, H - 24), missed.r * 1.4, 0, Math.PI * 2); ctx.stroke(); drawSprite(missed.emoji, missed.x, Math.min(missed.y, H - 24), missed.angle); }
             drawBasket();
-            particles.forEach(p => {
-                if (p.spark) { ctx.fillStyle = season().accent; ctx.globalAlpha = Math.max(p.life * 2, 0); ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1; }
-                else if (p.text) {
-                    ctx.globalAlpha = clamp(p.life, 0, 1);
-                    ctx.font = `800 ${Math.round(22 * scale)}px "Source Sans 3", sans-serif`; ctx.textAlign = 'center';
-                    ctx.lineWidth = 5; ctx.strokeStyle = '#fff'; ctx.strokeText(p.text, p.x, p.y);
-                    ctx.fillStyle = p.color; ctx.fillText(p.text, p.x, p.y);
-                    ctx.globalAlpha = 1;
-                }
-                else drawSprite(p.emoji, p.x, p.y, p.angle, p.size);
-            });
+            particles.forEach(p => { if (p.spark) { ctx.fillStyle = season().accent; ctx.globalAlpha = Math.max(p.life * 2, 0); ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1; } else if (p.text) { ctx.globalAlpha = clamp(p.life, 0, 1); ctx.font = `800 ${Math.round(22 * scale)}px "Source Sans 3", sans-serif`; ctx.textAlign = 'center'; ctx.lineWidth = 5; ctx.strokeStyle = '#fff'; ctx.strokeText(p.text, p.x, p.y); ctx.fillStyle = p.color; ctx.fillText(p.text, p.x, p.y); ctx.globalAlpha = 1; } else drawSprite(p.emoji, p.x, p.y, p.angle, p.size); });
             if (flash > 0) { ctx.fillStyle = `rgba(225, 29, 72, ${flash * 0.35})`; ctx.fillRect(0, 0, W, H); }
         }
 
-        function shade(hex, amt) {
-            const n = parseInt(hex.slice(1), 16);
-            const f = c => clamp(Math.round(c + 255 * amt), 0, 255);
-            return `rgb(${f(n >> 16)}, ${f((n >> 8) & 255)}, ${f(n & 255)})`;
-        }
+        function shade(hex, amt) { const n = parseInt(hex.slice(1), 16), f = c => clamp(Math.round(c + 255 * amt), 0, 255); return `rgb(${f(n >> 16)}, ${f((n >> 8) & 255)}, ${f(n & 255)})`; }
 
-        // ---------- Input ----------
-        // Arrow keys move the basket along the x-axis only
-        window.addEventListener('keydown', e => {
-            if (e.key === 'ArrowLeft') { keys.left = true; e.preventDefault(); }
-            if (e.key === 'ArrowRight') { keys.right = true; e.preventDefault(); }
-            if ((e.key === ' ' || e.key === 'Enter') && state !== 'playing' && document.activeElement !== startBtn) { e.preventDefault(); start(); }
-        });
-        window.addEventListener('keyup', e => {
-            if (e.key === 'ArrowLeft') keys.left = false;
-            if (e.key === 'ArrowRight') keys.right = false;
-        });
-        // On-screen arrows for phones/tablets (act like holding the arrow keys)
-        [['tLeft', 'left'], ['tRight', 'right']].forEach(([id, dir]) => {
-            const b = $(id);
-            b.addEventListener('pointerdown', e => { e.preventDefault(); keys[dir] = true; });
-            ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => b.addEventListener(ev, () => { keys[dir] = false; }));
-        });
-        window.addEventListener('blur', () => { keys.left = keys.right = false; });
-        startBtn.addEventListener('click', start);
+        window.addEventListener('keydown', e => { if (e.key === 'ArrowLeft') { keys.left = true; e.preventDefault(); } if (e.key === 'ArrowRight') { keys.right = true; e.preventDefault(); } if ((e.key === ' ' || e.key === 'Enter') && state !== 'playing' && document.activeElement !== startBtn) { e.preventEvent(); } });
+        window.addEventListener('keyup', e => { if (e.key === 'ArrowLeft') keys.left = false; if (e.key === 'ArrowRight') keys.right = false; });
+        [['tLeft', 'left'], ['tRight', 'right']].forEach(([id, dir]) => { const b = $(id); b.addEventListener('pointerdown', e => { e.preventDefault(); keys[dir] = true; }); ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => b.addEventListener(ev, () => { keys[dir] = false; })); });
+        window.addEventListener('blur', () => { keys.left = keys.right = false; }); startBtn.addEventListener('click', start);
 
-        // 🎯 Target power-up: click/tap a falling item to catch it
-        canvas.addEventListener('pointerdown', e => {
-            if (state !== 'playing' || powers.target <= 0) return;
-            const r = canvas.getBoundingClientRect();
-            const x = e.clientX - r.left, y = e.clientY - r.top;
-            let hit = -1, bestD = Infinity;
-            items.forEach((it, i) => { const d = Math.hypot(it.x - x, it.y - y); if (d < it.r * 1.9 && d < bestD) { bestD = d; hit = i; } });
-            if (hit >= 0) { const it = items.splice(hit, 1)[0]; collect(it, it.x, it.y); }
-        });
+        canvas.addEventListener('pointerdown', e => { if (state !== 'playing' || powers.target <= 0) return; const r = canvas.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; let hit = -1, bestD = Infinity; items.forEach((it, i) => { const d = Math.hypot(it.x - x, it.y - y); if (d < it.r * 1.9 && d < bestD) { bestD = d; hit = i; } }); if (hit >= 0) { const it = items.splice(hit, 1)[0]; collect(it, it.x, it.y); } });
+        document.addEventListener('visibilitychange', () => { lastTime = performance.now(); }); window.addEventListener('resize', resize);
 
-        // Pause-safe: if the tab is hidden mid-round, don't let a huge time jump drop everything
-        document.addEventListener('visibilitychange', () => { lastTime = performance.now(); });
-        window.addEventListener('resize', resize);
-
-        // ---------- Init ----------
-        setSeasonUI();
-        resize();
-        $('panelText').textContent = season().hint;
+        setSeasonUI(); resize(); $('panelText').textContent = season().hint;
     })();
     </script>
 </body>
